@@ -220,7 +220,64 @@ function assertGate(): Candidate {
       throw new Error(`candidate A missing new mechanism: ${token}`);
     }
   }
+  assertShootable(a.text);
   return a;
+}
+
+// Revision (measured gap in cycle 1): the token checks prove
+// the locks are named, but not that the five scenes are
+// shootable as one continuous film. Each scene must carry
+// exactly one camera move from the locked grammar, run in
+// order 1..5, and peak the light ladder at the bloom; Milo
+// must be named in the opening and the bloom reaction; the
+// temperature arc must warm with the ladder; every drift
+// feature must be both locked and rejected on drift; and the
+// bell's sync anchor must point at the scene that actually
+// contains the paw tap.
+function assertShootable(text: string): void {
+  const cameraMoves = new Set([
+    "push-in", "tracking", "close-up", "orbit", "pull-back",
+  ]);
+  scenes.forEach((scene, index) => {
+    if (scene.number !== index + 1) {
+      throw new Error(`scene order broken at index ${index}`);
+    }
+    const moves = scene.beats.filter((beat) => cameraMoves.has(beat));
+    if (moves.length !== 1) {
+      throw new Error(
+        `scene ${scene.number} must carry exactly one camera move, found ${moves.length}`,
+      );
+    }
+  });
+  const peak = scenes.reduce((best, s) =>
+    s.lightPercent > best.lightPercent ? s : best,
+  );
+  if (peak.number !== 4 || peak.lightPercent !== 100) {
+    throw new Error("light ladder must peak at scene 4 (100%)");
+  }
+  if (!scenes[0].beats.join(" ").includes("Milo")) {
+    throw new Error("scene 1 must name Milo");
+  }
+  if (!scenes[3].beats.join(" ").includes("Milo gazes")) {
+    throw new Error("scene 4 must carry Milo's bloom reaction");
+  }
+  if (!(look.coolKelvin > look.warmKelvin)) {
+    throw new Error("temperature arc must warm from rain to amber");
+  }
+  for (const feature of ["collar", "bell", "ear"]) {
+    const locked = characterTraits.some((t) => t.includes(feature));
+    const rejected = workflowSteps.some((s) => s.includes(feature));
+    if (!locked || !rejected) {
+      throw new Error(`drift feature ${feature} must be locked and rejected`);
+    }
+  }
+  const tapScene = scenes.find((s) => s.beats.includes("paw tap"));
+  if (!tapScene || !text.includes(`tap in ${tapScene.number}`)) {
+    throw new Error("bell sync anchor must name the paw-tap scene");
+  }
+  if (!text.includes("never mirror") || !text.includes(look.geography)) {
+    throw new Error("mirror ban and screen geography must ship together");
+  }
 }
 
 function main(): void {
